@@ -1,6 +1,6 @@
 {
   "name": "ai-crawler-radar",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Autonomous AI Search, Training & Agent Crawler Diagnostic Engine",
   "main": "index.js",
   "bin": {
