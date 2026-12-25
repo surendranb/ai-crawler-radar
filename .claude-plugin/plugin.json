@@ -1,6 +1,6 @@
 {
   "name": "ai-crawler-radar",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Autonomous AI search, training, and crawler diagnostic engine for agents: audit robots.txt, detect WAF blocks, and inspect bot access.",
   "author": {
     "name": "Surendran B",
