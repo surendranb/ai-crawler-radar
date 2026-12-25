@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "ai-crawler-radar": {
+      "command": "uvx",
+      "args": [
+        "ai-crawler-radar==0.1.1"
+      ]
+    }
+  }
+}
