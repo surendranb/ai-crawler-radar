@@ -1,6 +1,6 @@
 {
   "name": "ai-crawler-radar",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "Autonomous AI Search, Training & Agent Crawler Diagnostic Engine",
   "main": "index.js",
   "bin": {
@@ -29,5 +29,6 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/surendranb/ai-crawler-radar.git"
-  }
+  },
+  "mcpName": "io.github.surendranb/ai-crawler-radar"
 }

@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.surendranb/ai-crawler-radar -->
+
 # ⚡ ai-crawler-radar
 
 [![CI](https://github.com/surendranb/ai-crawler-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/surendranb/ai-crawler-radar/actions)

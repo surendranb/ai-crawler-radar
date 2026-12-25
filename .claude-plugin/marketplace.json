@@ -1,0 +1,19 @@
+{
+  "name": "ai-crawler-radar",
+  "owner": {
+    "name": "Surendran B",
+    "url": "https://github.com/surendranb"
+  },
+  "metadata": {
+    "description": "Autonomous AI search, training, and crawler diagnostic engine for agents: audit robots.txt, detect WAF blocks, and inspect bot access.",
+    "version": "0.1.2"
+  },
+  "plugins": [
+    {
+      "name": "ai-crawler-radar",
+      "source": "./",
+      "description": "Autonomous AI search, training, and crawler diagnostic engine for agents: audit robots.txt, detect WAF blocks, and inspect bot access.",
+      "strict": false
+    }
+  ]
+}
