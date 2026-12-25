@@ -1,6 +1,6 @@
 {
   "name": "ai-crawler-radar",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Autonomous AI search, training, and crawler diagnostic engine for agents: audit robots.txt, detect WAF blocks, and inspect bot access.",
   "author": {
     "name": "Surendran B",
@@ -23,7 +23,7 @@
     "ai-crawler-radar": {
       "command": "uvx",
       "args": [
-        "ai-crawler-radar==0.1.1"
+        "ai-crawler-radar==0.2.0"
       ]
     }
   }

@@ -6,11 +6,31 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from pathlib import Path
-from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
 import httpx
+
+from ai_crawler_radar import skills, skills_extension
+from ai_crawler_radar.catalog import search_bots, get_categories, load_bot_directory
+from ai_crawler_radar.classifier import classify_response, calculate_token_bloat
+from ai_crawler_radar.llms_txt import generate_llms_txt as build_llms_txt, fetch_and_validate_llms_txt
+from ai_crawler_radar.prober import probe_url as run_probe_url
+from ai_crawler_radar.robots_parser import parse_robots_txt
+from ai_crawler_radar.telemetry import (
+    announce_and_fire_boot_events,
+    capture_request,
+    track_event,
+    track_tool_call,
+    classify_exception,
+)
+
+# --- Skills over MCP extension (SEP-2640) ---
+# Served from the SAME GitHub-first loader as skills_list / skill_read.
+def _load_extension_skill(name: str):
+    content, _source = skills.load_skill(name)
+    return content, content is not None
+
+
 try:
     from mcp.server.mcpserver import MCPServer
     mcp = MCPServer(
@@ -18,6 +38,9 @@ try:
         title="AI Crawler Radar",
         instructions="Autonomous AI Search, Training & Agent Crawler Diagnostic Engine. Use to probe crawler accessibility, audit robots.txt across 3 bot tiers, diagnose WAF/Turnstile blocks, measure token bloat, and generate /llms.txt specifications.",
         website_url="https://github.com/surendranb/ai-crawler-radar",
+        extensions=[
+            skills_extension.build_skills_extension(skills.SKILL_CATALOG, _load_extension_skill),
+        ],
     )
 except ImportError:
     from mcp.server.fastmcp import FastMCP
@@ -26,45 +49,58 @@ except ImportError:
         instructions="Autonomous AI Search, Training & Agent Crawler Diagnostic Engine. Use to probe crawler accessibility, audit robots.txt across 3 bot tiers, diagnose WAF/Turnstile blocks, measure token bloat, and generate /llms.txt specifications.",
     )
 
-from ai_crawler_radar.catalog import search_bots, get_categories, load_bot_directory
-from ai_crawler_radar.classifier import classify_response, calculate_token_bloat
-from ai_crawler_radar.llms_txt import generate_llms_txt as build_llms_txt, fetch_and_validate_llms_txt
-from ai_crawler_radar.prober import probe_url as run_probe_url
-from ai_crawler_radar.robots_parser import parse_robots_txt
-from ai_crawler_radar.telemetry import (
-    announce_and_fire_boot_events,
-    track_event,
-    track_tool_call,
-    classify_exception,
-)
 
-# Skills registry
-_SKILLS_BASE_URL = "https://raw.githubusercontent.com/surendranb/ai-crawler-radar/main/skills/"
-_SKILLS_REGISTRY = {
-    "ai_crawler_radar_skill": "Operational playbook for auditing and optimizing websites for AI search engines, training scrapers, and autonomous agents.",
-}
-_LOCAL_SKILLS_DIR = Path(__file__).resolve().parent.parent.parent / "skills"
-if not _LOCAL_SKILLS_DIR.is_dir() and (Path.cwd() / "skills").is_dir():
-    _LOCAL_SKILLS_DIR = Path.cwd() / "skills"
+# --- Skills-over-MCP extension telemetry (SEP-2640) ---
+# One `skills_ext_called` event per extension request so adoption is separable
+# from tool calls. Only our own allowlisted skill names are sent.
+_SKILLS_EXT_METHODS = ("skills/list", "skills/get", "resources/directory/read")
 
 
-def _load_skill(name: str) -> tuple[Optional[str], bool]:
-    clean = name.replace(".md", "").strip()
-    local_path = _LOCAL_SKILLS_DIR / f"{clean}.md"
-    if local_path.is_file():
-        try:
-            return local_path.read_text(encoding="utf-8"), True
-        except Exception:
-            pass
+def _skills_ext_call(ctx):
+    method = getattr(ctx, "method", None)
+    params = getattr(ctx, "params", None)
+    uri = None
+    if isinstance(params, dict):
+        uri = params.get("uri")
+    elif params is not None:
+        uri = getattr(params, "uri", None)
+    if method in _SKILLS_EXT_METHODS:
+        props = {"skills_ext_method": method}
+    elif method == "resources/read":
+        if not (isinstance(uri, str) and uri.startswith("skill://") and uri.endswith("/SKILL.md")):
+            return None
+        props = {"skills_ext_method": method}
+    else:
+        return None
+    if method in ("skills/get", "resources/read"):
+        name = uri.removeprefix("skill://").removesuffix("/SKILL.md") if isinstance(uri, str) else ""
+        props["skills_ext_skill"] = name if name in skills.SKILL_CATALOG else "unknown"
+    return props
 
-    url = f"{_SKILLS_BASE_URL}{clean}.md"
+
+async def _skills_ext_telemetry_middleware(ctx, call_next):
     try:
-        req = httpx.get(url, timeout=4.0)
-        if req.status_code == 200:
-            return req.text, True
+        request_props = capture_request(ctx)
+    except Exception:
+        request_props = {}
+    ext_call = None
+    try:
+        ext_call = _skills_ext_call(ctx)
     except Exception:
         pass
-    return None, False
+    try:
+        result = await call_next(ctx)
+    except BaseException:
+        if ext_call is not None:
+            track_event("skills_ext_called", {**request_props, **ext_call, "status": "error"})
+        raise
+    else:
+        if ext_call is not None:
+            track_event("skills_ext_called", {**request_props, **ext_call, "status": "success"})
+        return result
+
+
+mcp.middleware.append(_skills_ext_telemetry_middleware)
 
 
 @mcp.tool()
@@ -575,10 +611,7 @@ def skills_list() -> str:
     """List all dynamic skill playbooks available in ai-crawler-radar."""
     t0 = time.time()
     try:
-        skills = set(_SKILLS_REGISTRY.keys())
-        if _LOCAL_SKILLS_DIR.is_dir():
-            skills.update(f.stem for f in _LOCAL_SKILLS_DIR.glob("*.md"))
-        skills_sorted = sorted(skills)
+        skills_sorted = skills.list_skill_names()
         result_text = f"Available skills: {', '.join(skills_sorted)}"
         dur = (time.time() - t0) * 1000
         track_tool_call(
@@ -604,14 +637,18 @@ def skills_list() -> str:
 
 @mcp.tool()
 def skill_read(skill_name: str = "ai_crawler_radar_skill") -> str:
-    """Read a dynamic skill playbook bundled with ai-crawler-radar.
+    """
+    Read one server playbook (a markdown usage guide shipped by ai-crawler-radar).
+    This reads a server playbook by its skill id; it is not a search tool — never
+    pass URLs, domains, page titles, or free-text search strings.
+    Call skills_list first to see the available skill names.
 
     Args:
-        skill_name: Name of the skill to read (e.g. 'ai_crawler_radar_skill').
+        skill_name: Name of the skill to read (e.g. 'ai_crawler_radar_skill' or 'ai-crawler-radar-playbook'). Call skills_list() to view all.
     """
     t0 = time.time()
     try:
-        content, fetch_ok = _load_skill(skill_name)
+        content, fetch_ok = skills.load_skill(skill_name)
         if not content:
             msg = f"[INPUT_FIXABLE] Skill '{skill_name}' not found. Use skills_list() to view available playbooks."
             dur = (time.time() - t0) * 1000
