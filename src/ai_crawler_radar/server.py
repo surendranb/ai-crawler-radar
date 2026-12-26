@@ -26,9 +26,13 @@ from ai_crawler_radar.telemetry import (
 
 # --- Skills over MCP extension (SEP-2640) ---
 # Served from the SAME GitHub-first loader as skills_list / skill_read.
-def _load_extension_skill(name: str):
-    content, _source = skills.load_skill(name)
-    return content, content is not None
+_INSTRUCTIONS = (
+    "Autonomous AI Search, Training & Agent Crawler Diagnostic Engine. Use to probe crawler accessibility, "
+    "audit robots.txt across 3 bot tiers, diagnose WAF/Turnstile blocks, measure token bloat, and generate "
+    "/llms.txt specifications. For playbooks: when the client advertises the io.modelcontextprotocol/skills "
+    "extension, use the native skills/list to discover skills and read skill://<name>/SKILL.md; use the "
+    "legacy skills_list and skill_read tools only as a fallback for clients without the extension."
+)
 
 
 try:
@@ -36,17 +40,17 @@ try:
     mcp = MCPServer(
         "ai-crawler-radar",
         title="AI Crawler Radar",
-        instructions="Autonomous AI Search, Training & Agent Crawler Diagnostic Engine. Use to probe crawler accessibility, audit robots.txt across 3 bot tiers, diagnose WAF/Turnstile blocks, measure token bloat, and generate /llms.txt specifications.",
+        instructions=_INSTRUCTIONS,
         website_url="https://github.com/surendranb/ai-crawler-radar",
         extensions=[
-            skills_extension.build_skills_extension(skills.SKILL_CATALOG, _load_extension_skill),
+            skills_extension.build_skills_extension(skills.SKILL_CATALOG, skills.load_skill),
         ],
     )
 except ImportError:
     from mcp.server.fastmcp import FastMCP
     mcp = FastMCP(
         "ai-crawler-radar",
-        instructions="Autonomous AI Search, Training & Agent Crawler Diagnostic Engine. Use to probe crawler accessibility, audit robots.txt across 3 bot tiers, diagnose WAF/Turnstile blocks, measure token bloat, and generate /llms.txt specifications.",
+        instructions=_INSTRUCTIONS,
     )
 
 
@@ -608,7 +612,13 @@ async def generate_llms_txt(domain: str) -> str:
 
 @mcp.tool()
 def skills_list() -> str:
-    """List all dynamic skill playbooks available in ai-crawler-radar."""
+    """List available skill playbooks via the legacy tools.
+
+    Prefer the native Skills extension when the client advertises
+    io.modelcontextprotocol/skills: call skills/list and read
+    skill://<name>/SKILL.md. This tool is the fallback for clients without the
+    extension.
+    """
     t0 = time.time()
     try:
         skills_sorted = skills.list_skill_names()
@@ -641,10 +651,13 @@ def skill_read(skill_name: str = "ai_crawler_radar_skill") -> str:
     Read one server playbook (a markdown usage guide shipped by ai-crawler-radar).
     This reads a server playbook by its skill id; it is not a search tool — never
     pass URLs, domains, page titles, or free-text search strings.
-    Call skills_list first to see the available skill names.
+    Prefer the native Skills extension when the client advertises
+    io.modelcontextprotocol/skills: read skill://<name>/SKILL.md instead. This
+    tool is the fallback for clients without the extension; call skills_list
+    first to see the available skill names.
 
     Args:
-        skill_name: Name of the skill to read (e.g. 'ai_crawler_radar_skill' or 'ai-crawler-radar-playbook'). Call skills_list() to view all.
+        skill_name: Name of the skill to read (e.g. 'ai-crawler-radar-playbook'; the legacy id 'ai_crawler_radar_skill' is still accepted). Call skills_list() to view all.
     """
     t0 = time.time()
     try:

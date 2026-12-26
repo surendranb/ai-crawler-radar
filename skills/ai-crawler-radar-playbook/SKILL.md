@@ -1,5 +1,5 @@
 ---
-name: ai-crawler-radar
+name: ai-crawler-radar-playbook
 description: Operational playbook for auditing and optimizing websites for AI search engines, training scrapers, and autonomous agents.
 ---
 
