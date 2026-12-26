@@ -156,12 +156,12 @@ Add to `opencode.jsonc`:
 | `compare_readiness` | `urls` | Multi-domain side-by-side benchmark comparing AI crawler readiness, token efficiency, and `/llms.txt` adoption. |
 | `bot_directory` | `query`, `category` | Search and inspect 758 verified bots from Cloudflare Radar Bot Directory. |
 | `generate_llms_txt` | `domain` | Validates existing `/llms.txt` against CommonMark V2 standard, or generates a compliant starter specification. |
-| `skill_read` | `skill_name` | Read one bundled operational playbook by skill id (not a search tool; never pass URLs, domains, or free-text). |
-| `skills_list` | *(none)* | List available operational skills. |
+| `skill_read` | `skill_name` | Legacy fallback for clients without the Skills extension: read one operational playbook by skill id (not a search tool; never pass URLs, domains, or free-text). |
+| `skills_list` | *(none)* | Legacy fallback for clients without the Skills extension: list available operational skills. |
 
 ### Skills over MCP
 
-This server advertises the Skills-over-MCP extension (`io.modelcontextprotocol/skills`, SEP-2640): `skills/list`, `skills/get`, `resources/directory/read`, and `skill://ai-crawler-radar-playbook/SKILL.md` are served from the same GitHub-first skill loader. The legacy `skills_list` / `skill_read` tools remain available for clients without extension support.
+This server advertises the Skills-over-MCP extension (`io.modelcontextprotocol/skills`, SEP-2640): `skills/list`, `skills/get`, `resources/directory/read`, and `skill://ai-crawler-radar-playbook/SKILL.md` are served from one GitHub-first skill loader. Skills use one canonical layout (`skills/<name>/SKILL.md`); the catalog is fetched concurrently and cached for 5 minutes, with the bundled `skills/` directory as the offline fallback when GitHub is unreachable. The legacy `skills_list` / `skill_read` tools remain available for clients without extension support.
 
 ### Dynamic Prompts (Remote Variant)
 - `audit_domain_ai_posture`: Comprehensive 3-tier crawler readiness and robots.txt audit.
