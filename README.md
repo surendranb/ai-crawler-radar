@@ -26,6 +26,22 @@ curl -fsSL https://crawler.builditwithai.xyz/install | bash
 
 ---
 
+## 🧩 Antigravity Plugin
+
+This repository is also a Google Antigravity plugin, installable straight from GitHub:
+
+```bash
+agy plugin install https://github.com/surendranb/ai-crawler-radar
+```
+
+The manifest lives at `.antigravity-plugin/plugin.json` and `mcp_config.json` registers the local stdio server (`uvx ai-crawler-radar==0.2.0`). Validate the package locally with:
+
+```bash
+agy plugin validate ./ai-crawler-radar
+```
+
+---
+
 ## 🛠️ MCP Configuration: Choose Your Variant
 
 ### Variant A: Remote MCP (Streamable HTTP / SSE)

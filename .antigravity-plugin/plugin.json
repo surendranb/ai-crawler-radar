@@ -1,0 +1,29 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "ai-crawler-radar",
+  "displayName": "AI Crawler Radar",
+  "version": "0.2.0",
+  "description": "Audit AI crawler access for any URL or domain: 3-tier robots.txt rules, WAF and Turnstile blocks, token bloat, and llms.txt readiness.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Audit github.com for AI crawler access across training, search, and live-fetch tiers",
+    "Probe https://docs.anthropic.com with AI bot signatures and diagnose any WAF or Turnstile blocks",
+    "Compare AI crawler readiness and llms.txt adoption for stripe.com and shopify.com"
+  ],
+  "author": {
+    "name": "Surendran B",
+    "url": "https://github.com/surendranb"
+  },
+  "homepage": "https://crawler.builditwithai.xyz",
+  "repository": "https://github.com/surendranb/ai-crawler-radar",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "crawlers",
+    "ai-search",
+    "robots-txt",
+    "llms-txt",
+    "seo",
+    "waf"
+  ]
+}
