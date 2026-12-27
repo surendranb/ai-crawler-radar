@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "ai-crawler-radar",
   "displayName": "AI Crawler Radar",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Audit AI crawler access for any URL or domain: 3-tier robots.txt rules, WAF and Turnstile blocks, token bloat, and llms.txt readiness.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
